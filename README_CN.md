@@ -176,6 +176,7 @@ mcp-gitee-ent --version
 | 工具                                 | 类别           | 描述          |
 |------------------------------------|--------------|-------------|
 | **list_enterprises**               | 企业           | 列出用户的企业     |
+| **get_enterprise_detail**          | 企业           | 获取企业详情，包含用于生成 `html_url` 的企业 path |
 | **list_enterprise_repositories**   | 仓库           | 列出企业中的仓库    |
 | **create_enterprise_repository**   | 仓库           | 在企业中创建仓库    |
 | **create_enterprise_repo_release** | 仓库           | 为仓库创建发行版    |

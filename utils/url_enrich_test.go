@@ -4,9 +4,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 
+	"gitee.com/oschina/mcp-gitee-ent/operations/types"
 	"gitee.com/oschina/mcp-gitee-ent/utils/urlbuilder"
 	"github.com/mark3labs/mcp-go/mcp"
 )
@@ -281,5 +283,230 @@ func TestEnrichResultAddsIssueOverviewURLFromPath(t *testing.T) {
 	numeric := EnrichResult("/1/issues/12345/overview", map[string]any{"children_count": float64(1)})
 	if _, exists := numeric.(map[string]any)["html_url"]; exists {
 		t.Fatalf("numeric issue id must not produce a url: %#v", numeric)
+	}
+}
+
+type cookieTestAuthorizer struct {
+	cookie string
+}
+
+func (a cookieTestAuthorizer) Authorize(request *http.Request) error {
+	if a.cookie != "" {
+		request.Header.Set("Cookie", a.cookie)
+	}
+	return nil
+}
+
+// isolation: embedded hosts never run main(), so the request authorizer alone
+// must be enough to resolve an enterprise path.
+func embeddedEnrichServer(t *testing.T, handler http.HandlerFunc) *httptest.Server {
+	t.Helper()
+
+	server := httptest.NewServer(handler)
+	previousBase, previousToken := GetApiBase(), GetGiteeAccessToken()
+	SetApiBase(server.URL)
+	SetGiteeAccessToken("")
+	t.Setenv(urlbuilder.EnvWebBase, "")
+	t.Setenv("GITEE_ENT_MCP_ACCESS_TOKEN", "")
+	urlbuilder.SetWebBase("")
+	ResetEnterprisePathCache()
+	EnableEnterprisePathAutoResolve(true)
+
+	t.Cleanup(func() {
+		server.Close()
+		EnableEnterprisePathAutoResolve(false)
+		SetApiBase(previousBase)
+		SetGiteeAccessToken(previousToken)
+		urlbuilder.SetWebBase("")
+		ResetEnterprisePathCache()
+	})
+	return server
+}
+
+func TestEnterprisePathResolvesWithRequestAuthorizer(t *testing.T) {
+	var detailCalls, authorized int32
+	embeddedEnrichServer(t, func(w http.ResponseWriter, request *http.Request) {
+		if request.URL.Path != "/1" {
+			t.Errorf("unexpected path %q", request.URL.Path)
+		}
+		atomic.AddInt32(&detailCalls, 1)
+		if request.Header.Get("Cookie") == "sid=1" {
+			atomic.AddInt32(&authorized, 1)
+		}
+		_, _ = w.Write([]byte(`{"id":1,"path":"oschina"}`))
+	})
+
+	for i := 0; i < 3; i++ {
+		if got := EnterprisePathWithAuthorizer(1, cookieTestAuthorizer{"sid=1"}); got != "oschina" {
+			t.Fatalf("EnterprisePathWithAuthorizer() = %q, want oschina", got)
+		}
+	}
+	if got := atomic.LoadInt32(&detailCalls); got != 1 {
+		t.Fatalf("resolver calls = %d, want 1", got)
+	}
+	if got := atomic.LoadInt32(&authorized); got != 1 {
+		t.Fatalf("authorized calls = %d, want 1", got)
+	}
+}
+
+func TestEnterprisePathFallsBackToEnterpriseList(t *testing.T) {
+	var paths []string
+	embeddedEnrichServer(t, func(w http.ResponseWriter, request *http.Request) {
+		paths = append(paths, request.URL.Path)
+		if request.URL.Path == "/1" {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		_, _ = w.Write([]byte(`{"data":[{"id":2,"path":"other"},{"id":1,"path":"oschina"}]}`))
+	})
+
+	if got := EnterprisePathWithAuthorizer(1, cookieTestAuthorizer{"sid=1"}); got != "oschina" {
+		t.Fatalf("EnterprisePathWithAuthorizer() = %q, want oschina", got)
+	}
+	if len(paths) != 2 || paths[0] != "/1" || paths[1] != "/list" {
+		t.Fatalf("request paths = %v, want [/1 /list]", paths)
+	}
+}
+
+func TestEnterprisePathDoesNotCacheFailures(t *testing.T) {
+	var failing atomic.Bool
+	failing.Store(true)
+	embeddedEnrichServer(t, func(w http.ResponseWriter, request *http.Request) {
+		if failing.Load() {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		_, _ = w.Write([]byte(`{"id":1,"path":"oschina"}`))
+	})
+
+	if got := EnterprisePathWithAuthorizer(1, cookieTestAuthorizer{"sid=1"}); got != "" {
+		t.Fatalf("failed resolution = %q, want empty", got)
+	}
+	failing.Store(false)
+	if got := EnterprisePathWithAuthorizer(1, cookieTestAuthorizer{"sid=1"}); got != "oschina" {
+		t.Fatalf("retried resolution = %q, want oschina", got)
+	}
+}
+
+func TestHandleMCPResultEnrichesWithRequestWebBase(t *testing.T) {
+	embeddedEnrichServer(t, func(w http.ResponseWriter, request *http.Request) {
+		switch request.URL.Path {
+		case "/1":
+			_, _ = w.Write([]byte(`{"id":1,"path":"oschina"}`))
+		case "/1/issues":
+			_, _ = w.Write([]byte(`{"total_count":1,"data":[{"ident":"I5DFIB"}]}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	})
+
+	client := NewGiteeClient("GET", "/1/issues",
+		WithAuthorizer(cookieTestAuthorizer{"sid=1"}),
+		WithWebBase("https://gitee.example.com"),
+	)
+	var payload map[string]any
+	result, err := client.HandleMCPResult(&payload)
+	if err != nil {
+		t.Fatalf("HandleMCPResult() error = %v", err)
+	}
+	if result.IsError {
+		t.Fatalf("result = %#v", result)
+	}
+
+	text := result.Content[0].(mcp.TextContent).Text
+	want := `"html_url":"https://gitee.example.com/oschina/issues/list?issue=I5DFIB"`
+	if !strings.Contains(text, want) {
+		t.Fatalf("payload %s does not contain %s", text, want)
+	}
+}
+
+// release code never enables auto resolve, so an embedded call must not invent
+// html_url when the enterprise path was never resolved.
+func TestEmbeddedWithoutInitializationSkipsHTMLURL(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
+		if request.URL.Path != "/1/issues" {
+			t.Errorf("unexpected request %s", request.URL.Path)
+			return
+		}
+		_, _ = w.Write([]byte(`{"total_count":1,"data":[{"ident":"IKUOAX"}]}`))
+	}))
+	t.Cleanup(server.Close)
+
+	previousBase, previousToken := GetApiBase(), GetGiteeAccessToken()
+	SetApiBase(server.URL)
+	SetGiteeAccessToken("")
+	t.Setenv("GITEE_ENT_MCP_ACCESS_TOKEN", "")
+	ResetEnterprisePathCache()
+	EnableEnterprisePathAutoResolve(false)
+	t.Cleanup(func() {
+		SetApiBase(previousBase)
+		SetGiteeAccessToken(previousToken)
+		ResetEnterprisePathCache()
+	})
+
+	client := NewGiteeClient("GET", "/1/issues", WithAuthorizer(cookieTestAuthorizer{"sid=1"}))
+	var payload map[string]any
+	result, err := client.HandleMCPResult(&payload)
+	if err != nil {
+		t.Fatalf("HandleMCPResult() error = %v", err)
+	}
+
+	text := result.Content[0].(mcp.TextContent).Text
+	if strings.Contains(text, "html_url") {
+		t.Fatalf("unexpected html_url without initialization: %s", text)
+	}
+}
+
+// release never enables auto resolve, so html_url flickers with call order:
+// it only appears after some request populated the cache via list_enterprises.
+func TestHTMLURLDependsOnEnterpriseCacheWhenAutoResolveIsOff(t *testing.T) {
+	embeddedEnrichServer(t, func(w http.ResponseWriter, request *http.Request) {
+		_, _ = w.Write([]byte(`{"total_count":1,"data":[{"ident":"IKUOAX"}]}`))
+	})
+	EnableEnterprisePathAutoResolve(false)
+
+	fetch := func() string {
+		client := NewGiteeClient("GET", "/1/issues", WithAuthorizer(cookieTestAuthorizer{"sid=1"}))
+		var payload map[string]any
+		result, err := client.HandleMCPResult(&payload)
+		if err != nil || result == nil || result.IsError {
+			t.Fatalf("HandleMCPResult() error = %v, result = %#v", err, result)
+		}
+		return result.Content[0].(mcp.TextContent).Text
+	}
+
+	if text := fetch(); strings.Contains(text, "html_url") {
+		t.Fatalf("html_url must be absent until the cache is primed: %s", text)
+	}
+
+	CacheEnterprises([]types.BasicEnterprise{{Id: 1, Path: "oschina"}})
+
+	text := fetch()
+	want := `"html_url":"https://e.gitee.com/oschina/issues/list?issue=IKUOAX"`
+	if !strings.Contains(text, want) {
+		t.Fatalf("payload %s does not contain %s", text, want)
+	}
+}
+
+func TestEnterprisePathSkipsListFallbackOnServerError(t *testing.T) {
+	var mu sync.Mutex
+	var paths []string
+	embeddedEnrichServer(t, func(w http.ResponseWriter, request *http.Request) {
+		mu.Lock()
+		paths = append(paths, request.URL.Path)
+		mu.Unlock()
+		w.WriteHeader(http.StatusInternalServerError)
+	})
+
+	if got := EnterprisePathWithAuthorizer(1, cookieTestAuthorizer{"sid=1"}); got != "" {
+		t.Fatalf("EnterprisePathWithAuthorizer() = %q, want empty", got)
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+	for _, path := range paths {
+		if path == "/list" {
+			t.Fatalf("detail 5xx must not fall back to /list, requests = %v", paths)
+		}
 	}
 }

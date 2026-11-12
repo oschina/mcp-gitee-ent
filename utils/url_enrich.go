@@ -3,9 +3,11 @@ package utils
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"regexp"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"gitee.com/oschina/mcp-gitee-ent/operations/types"
 	"gitee.com/oschina/mcp-gitee-ent/utils/urlbuilder"
@@ -13,6 +15,10 @@ import (
 )
 
 var entPathCache sync.Map
+
+// entPathHTTPClient bounds the lookup that rides on a tool response: a slow or
+// unreachable detail endpoint must not stall the tool call it enriches.
+var entPathHTTPClient = &http.Client{Timeout: 5 * time.Second}
 
 var (
 	entPathLocks       sync.Map
@@ -31,6 +37,16 @@ func EnableEnterprisePathAutoResolve(enabled bool) {
 // from the cache, which is primed by WarmEnterprisePaths and refreshed by
 // list_enterprises. Unknown IDs are resolved on demand when auto resolve is on.
 func EnterprisePath(enterpriseID int) string {
+	return EnterprisePathWithAuthorizer(enterpriseID, nil)
+}
+
+// EnterprisePathWithAuthorizer resolves an enterprise path on demand using the
+// given request authorizer when the cache misses. Hosts that embed this package
+// call EnableEnterprisePathAutoResolve(true) once at startup and pass the
+// caller's credential here, so html_url renders without the process-wide
+// warm-up that only main() performs. A nil authorizer falls back to the global
+// token.
+func EnterprisePathWithAuthorizer(enterpriseID int, auth Authorizer) string {
 	if enterpriseID <= 0 {
 		return ""
 	}
@@ -41,10 +57,10 @@ func EnterprisePath(enterpriseID int) string {
 	if !autoResolveEntPath.Load() {
 		return ""
 	}
-	return resolveEnterprisePath(enterpriseID)
+	return resolveEnterprisePath(enterpriseID, auth)
 }
 
-func resolveEnterprisePath(enterpriseID int) string {
+func resolveEnterprisePath(enterpriseID int, auth Authorizer) string {
 	lockValue, _ := entPathLocks.LoadOrStore(enterpriseID, &sync.Mutex{})
 	lock, _ := lockValue.(*sync.Mutex)
 	lock.Lock()
@@ -54,7 +70,7 @@ func resolveEnterprisePath(enterpriseID int) string {
 		value, _ := cached.(string)
 		return value
 	}
-	path, err := fetchEnterprisePath(enterpriseID)
+	path, err := fetchEnterprisePath(enterpriseID, auth)
 	if err != nil || path == "" {
 		return ""
 	}
@@ -62,8 +78,39 @@ func resolveEnterprisePath(enterpriseID int) string {
 	return path
 }
 
-func fetchEnterprisePath(enterpriseID int) (string, error) {
-	client := NewGiteeClient("GET", fmt.Sprintf("/%d", enterpriseID))
+// fetchEnterprisePath reads the enterprise detail first and falls back to the
+// caller's enterprise list: some deployments deny the detail endpoint to
+// non-admin members while still listing the enterprise with its path.
+func fetchEnterprisePath(enterpriseID int, auth Authorizer) (string, error) {
+	path, detailErr := fetchEnterprisePathDetail(enterpriseID, auth)
+	if path != "" {
+		return path, nil
+	}
+	if shouldFallbackToList(detailErr) {
+		if listPath, _ := fetchEnterprisePathFromList(enterpriseID, auth); listPath != "" {
+			return listPath, nil
+		}
+	}
+	return "", detailErr
+}
+
+// shouldFallbackToList keeps the second request to permission-style failures.
+// Retrying after a timeout or a 5xx would double the latency of the tool
+// response this enrichment rides on.
+func shouldFallbackToList(err error) bool {
+	if err == nil {
+		return true
+	}
+	giteeErr, ok := err.(*GiteeError)
+	if !ok || giteeErr.Type != ErrorTypeAPI {
+		return false
+	}
+	return giteeErr.Code >= http.StatusBadRequest && giteeErr.Code < http.StatusInternalServerError
+}
+
+func fetchEnterprisePathDetail(enterpriseID int, auth Authorizer) (string, error) {
+	opts := append(authorizerOptions(auth), WithHTTPClient(entPathHTTPClient))
+	client := NewGiteeClient("GET", fmt.Sprintf("/%d", enterpriseID), opts...)
 	if _, err := client.Do(); err != nil {
 		return "", err
 	}
@@ -80,6 +127,40 @@ func fetchEnterprisePath(enterpriseID int) (string, error) {
 		return "", err
 	}
 	return enterprise.Path, nil
+}
+
+func fetchEnterprisePathFromList(enterpriseID int, auth Authorizer) (string, error) {
+	opts := append(authorizerOptions(auth),
+		WithHTTPClient(entPathHTTPClient),
+		WithQuery(map[string]interface{}{"per_page": 100}),
+	)
+	client := NewGiteeClient("GET", "/list", opts...)
+	if _, err := client.Do(); err != nil {
+		return "", err
+	}
+	defer client.Response.Body.Close()
+
+	body, err := client.GetRespBody()
+	if err != nil {
+		return "", err
+	}
+	var payload types.PagedResponse[types.BasicEnterprise]
+	if err = json.Unmarshal(body, &payload); err != nil {
+		return "", err
+	}
+	for _, enterprise := range payload.Data {
+		if enterprise.Id == enterpriseID {
+			return enterprise.Path, nil
+		}
+	}
+	return "", nil
+}
+
+func authorizerOptions(auth Authorizer) []Option {
+	if auth == nil {
+		return nil
+	}
+	return []Option{WithAuthorizer(auth)}
 }
 
 // SetEnterprisePath records an enterprise ID to path mapping.
@@ -174,15 +255,43 @@ var enrichRules = []enrichRule{
 }
 
 // EnrichJSONResult enriches the payload and renders it as an MCP text result.
-// Operations that build their own response payload should use this instead of
-// MCPJSONResult so html_url is added consistently.
-func EnrichJSONResult(apiPath string, object any) (*mcp.CallToolResult, error) {
-	return MCPJSONResult(EnrichResult(apiPath, object))
+// The options carry the request authorizer and web origin used to resolve an
+// uncached enterprise path, so embedded hosts render html_url without the
+// process-wide warm-up that only main() performs.
+func EnrichJSONResult(apiPath string, object any, opts ...Option) (*mcp.CallToolResult, error) {
+	return MCPJSONResult(enrichResult(apiPath, object, enrichOptionsFromOptions(opts...)))
 }
 
 // EnrichResult adds html_url fields to a tool result based on the API path that
 // produced it. Responses without a matching rule are returned unchanged.
 func EnrichResult(apiPath string, object any) any {
+	return enrichResult(apiPath, object, enrichOptions{})
+}
+
+type enrichOptions struct {
+	authorizer Authorizer
+	webBase    string
+}
+
+func enrichOptionsFromClient(client *GiteeClient) enrichOptions {
+	if client == nil {
+		return enrichOptions{}
+	}
+	return enrichOptions{authorizer: client.authorizer, webBase: client.webBase}
+}
+
+func enrichOptionsFromOptions(opts ...Option) enrichOptions {
+	if len(opts) == 0 {
+		return enrichOptions{}
+	}
+	client := &GiteeClient{}
+	for _, opt := range opts {
+		opt(client)
+	}
+	return enrichOptions{authorizer: client.authorizer, webBase: client.webBase}
+}
+
+func enrichResult(apiPath string, object any, opts enrichOptions) any {
 	if apiPath == "" || object == nil || len(enrichRules) == 0 {
 		return object
 	}
@@ -200,7 +309,7 @@ func EnrichResult(apiPath string, object any) any {
 		return object
 	}
 
-	entPath := EnterprisePath(atoiSafe(groups[1]))
+	entPath := EnterprisePathWithAuthorizer(atoiSafe(groups[1]), opts.authorizer)
 	if entPath == "" {
 		return object
 	}
@@ -214,7 +323,11 @@ func EnrichResult(apiPath string, object any) any {
 		return object
 	}
 
-	rule.apply(enrichContext{builder: urlbuilder.New(entPath)}, generic, groups)
+	builder := urlbuilder.New(entPath)
+	if opts.webBase != "" {
+		builder = builder.WithBase(opts.webBase)
+	}
+	rule.apply(enrichContext{builder: builder}, generic, groups)
 	return generic
 }
 

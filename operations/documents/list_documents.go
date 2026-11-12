@@ -115,7 +115,7 @@ func ListDocumentsHandleFunc(ctx context.Context, request mcp.CallToolRequest, o
 	return utils.EnrichJSONResult(path, types.DocumentListResponse{
 		TotalCount: raw.TotalCount,
 		Documents:  documents,
-	})
+	}, opts...)
 }
 
 // searchDocuments calls GET /{enterprise_id}/doc_nodes/search, a page-level

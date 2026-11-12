@@ -197,6 +197,7 @@ The server provides various tools for interacting with Gitee Enterprise:
 | Tool                                    | Category      | Description |
 |----------------------------------------|---------------|-------------|
 | **list_enterprises**     | Enterprise    | List user's enterprises |
+| **get_enterprise_detail** | Enterprise   | Get enterprise detail, including the web path used to build `html_url` |
 | **list_enterprise_repositories** | Repository | List repositories in an enterprise |
 | **create_enterprise_repository** | Repository | Create a repository in an enterprise |
 | **create_enterprise_repo_release** | Repository | Create a release for repository |

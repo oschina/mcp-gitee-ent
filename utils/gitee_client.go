@@ -95,6 +95,7 @@ type GiteeClient struct {
 	httpClient  *http.Client
 	authorizer  Authorizer
 	apiBase     string // Added apiBase field
+	webBase     string // Enterprise web origin used for html_url
 }
 
 type Option func(client *GiteeClient)
@@ -217,6 +218,32 @@ func WithApiBase(url string) Option {
 			client.apiBase = url
 		}
 	}
+}
+
+// WithWebBase sets the enterprise web origin used to build html_url for this
+// request. Hosts that serve multiple deployments should pass it per request;
+// an empty value falls back to urlbuilder.SetWebBase / GITEE_ENT_WEB_BASE.
+func WithWebBase(url string) Option {
+	return func(client *GiteeClient) {
+		if url != "" {
+			client.webBase = url
+		}
+	}
+}
+
+// Authorizer returns the authorizer configured for this client.
+func (g *GiteeClient) Authorizer() Authorizer {
+	return g.authorizer
+}
+
+// WebBase returns the per-request enterprise web origin, or "" when unset.
+func (g *GiteeClient) WebBase() string {
+	return g.webBase
+}
+
+// ApiBase returns the API base configured for this client.
+func (g *GiteeClient) ApiBase() string {
+	return g.apiBase
 }
 
 func (g *GiteeClient) SetHeaders(headers map[string]string) *GiteeClient {
@@ -371,7 +398,7 @@ func (g *GiteeClient) HandleMCPResultContext(ctx context.Context, object any) (*
 		return mcp.NewToolResultError(errorMessage), NewInternalError(errors.New(errorMessage))
 	}
 
-	return MCPJSONResult(EnrichResult(g.ApiPath, object))
+	return MCPJSONResult(enrichResult(g.ApiPath, object, enrichOptionsFromClient(g)))
 }
 
 func MCPErrorResult(err error) (*mcp.CallToolResult, error) {

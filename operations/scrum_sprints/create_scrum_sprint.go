@@ -84,18 +84,21 @@ func CreateScrumSprintHandleFunc(ctx context.Context, request mcp.CallToolReques
 	if result, err := giteeClient.HandleMCPResultContext(ctx, &created); result != nil && result.IsError {
 		return result, err
 	}
+	requestOpts := []utils.Option{
+		utils.WithAuthorizer(giteeClient.Authorizer()),
+		utils.WithWebBase(giteeClient.WebBase()),
+		utils.WithApiBase(giteeClient.ApiBase()),
+	}
 	if created.Id <= 0 {
-		return utils.EnrichJSONResult(apiUrl, created)
+		return utils.EnrichJSONResult(apiUrl, created, requestOpts...)
 	}
-	detail := utils.NewGiteeClient(
-		"GET",
-		fmt.Sprintf("/%d/programs/%d/scrum_sprints/%d", enterpriseID, programID, created.Id),
-		utils.WithQuery(map[string]interface{}{"program_id": programID}),
-	)
-	var detailed any
 	detailPath := fmt.Sprintf("/%d/programs/%d/scrum_sprints/%d", enterpriseID, programID, created.Id)
+	detailOpts := []utils.Option{utils.WithQuery(map[string]interface{}{"program_id": programID})}
+	detailOpts = append(detailOpts, requestOpts...)
+	detail := utils.NewGiteeClient("GET", detailPath, detailOpts...)
+	var detailed any
 	if result, err := detail.HandleMCPResultContext(ctx, &detailed); err != nil || (result != nil && result.IsError) {
-		return utils.EnrichJSONResult(apiUrl, created)
+		return utils.EnrichJSONResult(apiUrl, created, requestOpts...)
 	}
-	return utils.EnrichJSONResult(detailPath, detailed)
+	return utils.EnrichJSONResult(detailPath, detailed, requestOpts...)
 }

@@ -46,7 +46,7 @@ func TestGetEnterpriseDetailCachesPath(t *testing.T) {
 		if request.URL.Path != "/7" {
 			t.Errorf("unexpected path %s", request.URL.Path)
 		}
-		_, _ = io.WriteString(w, `{"id":7,"name":"oschina","path":"oschina","level":2}`)
+		_, _ = io.WriteString(w, `{"id":7,"name":"example","path":"example","level":2}`)
 	})
 
 	result := call(t, GetEnterpriseDetailHandleFunc, map[string]any{"enterprise_id": 7})
@@ -54,10 +54,10 @@ func TestGetEnterpriseDetailCachesPath(t *testing.T) {
 		t.Fatalf("get enterprise detail error: %#v", result.Content)
 	}
 	text := result.Content[0].(mcp.TextContent).Text
-	if !strings.Contains(text, `"path":"oschina"`) {
+	if !strings.Contains(text, `"path":"example"`) {
 		t.Fatalf("detail payload = %s", text)
 	}
-	if got := utils.EnterprisePath(7); got != "oschina" {
-		t.Fatalf("cached enterprise path = %q, want oschina", got)
+	if got := utils.EnterprisePath(7); got != "example" {
+		t.Fatalf("cached enterprise path = %q, want example", got)
 	}
 }

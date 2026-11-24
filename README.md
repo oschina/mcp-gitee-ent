@@ -235,6 +235,7 @@ The server provides various tools for interacting with Gitee Enterprise:
 | **get_enterprise_document_page** | Document | Get a document page's source content and metadata |
 | **upload_enterprise_document_files** | Document | Import local ZIP, HTML, TXT, or Markdown files into a document |
 | **download_enterprise_document** | Document | Export a document as Markdown, HTML, or PDF to a local directory |
+| **get_enterprise_attachment_url** | Document | Mint a short-lived signed download URL for an attachment (workspace file) by AttachFile id |
 | **update_enterprise_document_page** | Document | Replace a page's content with a version precondition |
 | **search_tools** | Discovery | Find candidate tool names by natural-language query |
 | **inspect_tool** | Discovery | Show the full argument schema and a valid example for one tool |
@@ -261,6 +262,7 @@ Document permissions are enforced by Gitee Enterprise. A document returned by `l
 #### Export and Update Safety
 
 - Markdown and HTML exports may be ZIP archives; PDF exports are PDF files. `download_enterprise_document` does not overwrite an existing path unless `overwrite=true` is explicitly supplied.
+- `get_enterprise_attachment_url` returns a signed URL for an attachment (workspace file) that needs no authentication and expires quickly; hand it to `doc_extract` or fetch it immediately. The server never downloads the file itself.
 - `update_enterprise_document_page` performs a complete content replacement, not a patch. An empty `content` value clears the page. The tool re-reads the page and rejects the update when `expected_version` is stale.
 - `page_name` optionally renames the page, and `mentioned_user_ids` accepts enterprise user IDs returned by `list_enterprise_members`.
 

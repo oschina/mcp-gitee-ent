@@ -214,6 +214,7 @@ mcp-gitee-ent --version
 | **get_enterprise_document_page** | 文档 | 获取文档页面源码和元数据 |
 | **upload_enterprise_document_files** | 文档 | 将本地 ZIP、HTML、TXT 或 Markdown 文件导入文档 |
 | **download_enterprise_document** | 文档 | 将文档以 Markdown、HTML 或 PDF 导出到本地目录 |
+| **get_enterprise_attachment_url** | 文档 | 按 AttachFile id 生成附件的临时签名下载链接（工作区文件），无需鉴权、有效期短 |
 | **update_enterprise_document_page** | 文档 | 使用版本前置条件完整替换页面内容 |
 | **search_tools** | 工具发现 | 通过自然语言查询查找候选工具名 |
 | **inspect_tool** | 工具发现 | 查看某个工具的完整参数 schema 和示例 |
@@ -240,6 +241,7 @@ mcp-gitee-ent --version
 #### 导出与更新保护
 
 - Markdown 和 HTML 导出可能是 ZIP 压缩包，PDF 导出为 PDF 文件。`download_enterprise_document` 默认不会覆盖已有路径，只有显式设置 `overwrite=true` 时才会覆盖。
+- `get_enterprise_attachment_url` 按 AttachFile id 生成附件的临时签名下载链接，无需鉴权但很快过期；请立即交给 `doc_extract` 或直接下载。服务端不会代为下载文件本身。
 - `update_enterprise_document_page` 会完整替换页面内容，而不是应用补丁。空 `content` 会清空页面；工具会重新读取页面，并在 `expected_version` 已过期时拒绝更新。
 - `page_name` 可用于重命名页面，`mentioned_user_ids` 接受 `list_enterprise_members` 返回的企业用户 ID。
 

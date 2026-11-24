@@ -892,5 +892,26 @@
       "list_member_events"
     ],
     "kind": "business"
+  },
+  {
+    "query": "get_enterprise_attachment_url",
+    "expected": [
+      "get_enterprise_attachment_url"
+    ],
+    "kind": "exact"
+  },
+  {
+    "query": "附件下载链接",
+    "expected": [
+      "get_enterprise_attachment_url"
+    ],
+    "kind": "business"
+  },
+  {
+    "query": "workspace 文件 签名 URL",
+    "expected": [
+      "get_enterprise_attachment_url"
+    ],
+    "kind": "business"
   }
 ]

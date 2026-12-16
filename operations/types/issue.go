@@ -24,6 +24,17 @@ type BasicIssue struct {
 	ScrumSprint        *BasicScrumSprint `json:"scrum_sprint"`
 	EstimatedDuration  float64           `json:"estimated_duration"`
 	RegisteredDuration float64           `json:"registered_duration"`
+	IssueExtra         []IssueExtra      `json:"issue_extra"`
+}
+
+// IssueExtra is one custom-field value on an issue.
+// Detail responses expose {issue_field, value, member_info}; list responses
+// additionally expose value_text (the option label for select fields).
+type IssueExtra struct {
+	IssueField int    `json:"issue_field"`
+	Value      string `json:"value"`
+	ValueText  string `json:"value_text,omitempty"`
+	MemberInfo any    `json:"member_info,omitempty"`
 }
 
 // IssueComment defines the structure for an issue comment

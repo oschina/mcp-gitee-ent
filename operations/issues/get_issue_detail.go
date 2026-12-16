@@ -15,7 +15,7 @@ const (
 )
 
 var GetIssueDetailTool = mcp.NewTool(GetIssueDetail,
-	mcp.WithDescription("Get issue detail"),
+	mcp.WithDescription("Get issue detail, including issue_extra custom field values when present. Each issue_extra entry uses issue_field for the field ID and value as a string; map IDs/types/options with get_issue_type_custom_fields."),
 	mcp.WithNumber(
 		"enterprise_id",
 		mcp.Description("Enterprise ID"),

@@ -15,7 +15,7 @@ const (
 )
 
 var UpdateIssueTool = mcp.NewTool(UpdateIssue,
-	mcp.WithDescription("Update an issue in an enterprise"),
+	mcp.WithDescription("Update an issue in an enterprise, optionally changing custom field values (extra_fields). Custom fields are updated with extra_fields: [{issue_field_id, value}]; call get_issue_type_custom_fields for the issue type first to resolve field IDs, types and option IDs. Use an empty string value to clear a field; the response includes issue_extra for configured custom field values."),
 	mcp.WithNumber(
 		"enterprise_id",
 		mcp.Description("Enterprise ID"),
@@ -102,6 +102,7 @@ var UpdateIssueTool = mcp.NewTool(UpdateIssue,
 		"estimated_duration",
 		mcp.Description("Estimated duration (in hours, supports two decimal places)"),
 	),
+	extraFieldsToolOption(),
 )
 
 func UpdateIssueHandleFunc(ctx context.Context, request mcp.CallToolRequest, opts ...utils.Option) (*mcp.CallToolResult, error) {
@@ -109,6 +110,9 @@ func UpdateIssueHandleFunc(ctx context.Context, request mcp.CallToolRequest, opt
 	arguments, err := utils.ConvertArgumentsToMap(request.Params.Arguments)
 	if err != nil {
 		return mcp.NewToolResultError(err.Error()), err
+	}
+	if err := normalizeExtraFields(arguments); err != nil {
+		return mcp.NewToolResultError(err.Error()), nil
 	}
 
 	if checkResult, err := utils.CheckRequired(arguments, "issue_id"); err != nil {

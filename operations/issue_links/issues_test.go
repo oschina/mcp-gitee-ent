@@ -188,6 +188,7 @@ func TestListIssueNextStatesUsesIssueStatesPath(t *testing.T) {
 	result := call(t, ListIssueNextStatesHandleFunc, map[string]any{
 		"enterprise_id": 7,
 		"issue_id":      "I9",
+		"mode":          "raw",
 	})
 	if result.IsError {
 		t.Fatalf("result is error: %#v", result.Content)

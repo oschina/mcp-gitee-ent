@@ -15,7 +15,7 @@ const (
 )
 
 var CreateIssueTool = mcp.NewTool(CreateIssue,
-	mcp.WithDescription("Create an issue in an enterprise"),
+	mcp.WithDescription("Create an issue in an enterprise, optionally with custom field values (extra_fields). Custom fields are passed as extra_fields: [{issue_field_id, value}]; call get_issue_type_custom_fields for the issue type first to resolve field IDs, types and option IDs. The response includes issue_extra for configured custom field values."),
 	mcp.WithNumber(
 		"enterprise_id",
 		mcp.Description("Enterprise ID"),
@@ -115,6 +115,7 @@ var CreateIssueTool = mcp.NewTool(CreateIssue,
 		"link_issue_id",
 		mcp.Description("Related issue ID to link"),
 	),
+	extraFieldsToolOption(),
 )
 
 func CreateIssueHandleFunc(ctx context.Context, request mcp.CallToolRequest, opts ...utils.Option) (*mcp.CallToolResult, error) {
@@ -122,6 +123,9 @@ func CreateIssueHandleFunc(ctx context.Context, request mcp.CallToolRequest, opt
 	arguments, err := utils.ConvertArgumentsToMap(request.Params.Arguments)
 	if err != nil {
 		return mcp.NewToolResultError(err.Error()), err
+	}
+	if err := normalizeExtraFields(arguments); err != nil {
+		return mcp.NewToolResultError(err.Error()), nil
 	}
 
 	// Validate required parameters

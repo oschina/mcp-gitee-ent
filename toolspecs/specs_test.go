@@ -4,8 +4,8 @@ import "testing"
 
 func TestAllSpecs(t *testing.T) {
 	specs := All()
-	if len(specs) != 155 {
-		t.Fatalf("specs = %d, want 155", len(specs))
+	if len(specs) != 156 {
+		t.Fatalf("specs = %d, want 156", len(specs))
 	}
 	visible := 0
 	for _, spec := range specs {
@@ -13,8 +13,8 @@ func TestAllSpecs(t *testing.T) {
 			visible++
 		}
 	}
-	if visible != 40 {
-		t.Fatalf("visible = %d, want 40", visible)
+	if visible != 41 {
+		t.Fatalf("visible = %d, want 41", visible)
 	}
 }
 

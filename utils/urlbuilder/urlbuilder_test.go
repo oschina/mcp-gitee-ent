@@ -3,7 +3,7 @@ package urlbuilder
 import "testing"
 
 func newTestBuilder() Builder {
-	return New("oschina").WithBase("https://e.gitee.com")
+	return New("example").WithBase("https://e.gitee.com")
 }
 
 func TestBuilderURLs(t *testing.T) {
@@ -14,33 +14,33 @@ func TestBuilderURLs(t *testing.T) {
 		got  string
 		want string
 	}{
-		{"issue", b.Issue("I5DFIB"), "https://e.gitee.com/oschina/issues/list?issue=I5DFIB"},
+		{"issue", b.Issue("I5DFIB"), "https://e.gitee.com/example/issues/list?issue=I5DFIB"},
 		{"issue empty", b.Issue(""), ""},
-		{"pull request", b.PullRequest("oschina/gitee", 24300), "https://e.gitee.com/oschina/repos/oschina/gitee/pulls/24300"},
-		{"pull request subgroup", b.PullRequest("oschina/sub/gitee", 1), "https://e.gitee.com/oschina/repos/oschina/sub/gitee/-/pulls/1"},
-		{"repository", b.Repository("oschina/gitee"), "https://e.gitee.com/oschina/repos/oschina/gitee"},
-		{"repository subgroup", b.Repository("oschina/sub/gitee"), "https://e.gitee.com/oschina/repos/oschina/sub/gitee/-"},
-		{"repo web path", b.RepoWebPath("/oschina/gitee/blob/master/README.md"), "https://e.gitee.com/oschina/repos/oschina/gitee/blob/master/README.md"},
-		{"repo web path subgroup", b.RepoWebPath("/oschina/sub/gitee/tree/master/docs"), "https://e.gitee.com/oschina/repos/oschina/sub/gitee/-/tree/master/docs"},
-		{"repo web path root", b.RepoWebPath("/oschina/gitee"), "https://e.gitee.com/oschina/repos/oschina/gitee"},
-		{"program overview", b.ProgramOverview(776601), "https://e.gitee.com/oschina/projects/776601/overview"},
-		{"sprint overview", b.SprintOverview(1, 2), "https://e.gitee.com/oschina/projects/1/sprints/2/overview"},
-		{"version", b.Version(1, 3), "https://e.gitee.com/oschina/projects/1/versions/3"},
-		{"baseline", b.Baseline(1, 4), "https://e.gitee.com/oschina/projects/1/baseline/4/issues"},
-		{"test case", b.TestCase(1, "CP6N5"), "https://e.gitee.com/oschina/projects/1/tests/test_cases?test_case=CP6N5"},
-		{"test plan", b.TestPlan(1, 5), "https://e.gitee.com/oschina/projects/1/tests/test_plans/5"},
-		{"test report", b.TestReport(1, 6), "https://e.gitee.com/oschina/projects/1/tests/test_reports/6"},
-		{"milestone enterprise", b.MilestoneEnterprise(9), "https://e.gitee.com/oschina/milestones/9"},
-		{"milestone program", b.MilestoneProgram(1, 9), "https://e.gitee.com/oschina/projects/1/milestones/9"},
-		{"milestone repo", b.MilestoneRepo("oschina/gitee", 9), "https://e.gitee.com/oschina/repos/oschina/gitee/milestones/9"},
-		{"document enterprise", b.Document(0, 4168359, 8512977), "https://e.gitee.com/oschina/docs/4168359/file/8512977"},
-		{"document program", b.Document(776601, 1, 2), "https://e.gitee.com/oschina/projects/776601/docs/1/file/2"},
-		{"group", b.Group("sub/team"), "https://e.gitee.com/oschina/members/team/sub/team"},
-		{"kanban enterprise", b.Kanban(0), "https://e.gitee.com/oschina/issues/kanban"},
-		{"kanban program", b.Kanban(1), "https://e.gitee.com/oschina/projects/1/issues/kanban"},
-		{"release", b.Release("oschina/gitee", "v1.0.0"), "https://e.gitee.com/oschina/repos/oschina/gitee/releases/v1.0.0"},
-		{"commit", b.Commit("oschina/gitee", "abc123"), "https://e.gitee.com/oschina/repos/oschina/gitee/commit/abc123"},
-		{"wiki", b.Wiki("oschina/gitee"), "https://e.gitee.com/oschina/repos/oschina/gitee/wiki"},
+		{"pull request", b.PullRequest("example/gitee", 24300), "https://e.gitee.com/example/repos/example/gitee/pulls/24300"},
+		{"pull request subgroup", b.PullRequest("example/sub/gitee", 1), "https://e.gitee.com/example/repos/example/sub/gitee/-/pulls/1"},
+		{"repository", b.Repository("example/gitee"), "https://e.gitee.com/example/repos/example/gitee"},
+		{"repository subgroup", b.Repository("example/sub/gitee"), "https://e.gitee.com/example/repos/example/sub/gitee/-"},
+		{"repo web path", b.RepoWebPath("/example/gitee/blob/master/README.md"), "https://e.gitee.com/example/repos/example/gitee/blob/master/README.md"},
+		{"repo web path subgroup", b.RepoWebPath("/example/sub/gitee/tree/master/docs"), "https://e.gitee.com/example/repos/example/sub/gitee/-/tree/master/docs"},
+		{"repo web path root", b.RepoWebPath("/example/gitee"), "https://e.gitee.com/example/repos/example/gitee"},
+		{"program overview", b.ProgramOverview(776601), "https://e.gitee.com/example/projects/776601/overview"},
+		{"sprint overview", b.SprintOverview(1, 2), "https://e.gitee.com/example/projects/1/sprints/2/overview"},
+		{"version", b.Version(1, 3), "https://e.gitee.com/example/projects/1/versions/3"},
+		{"baseline", b.Baseline(1, 4), "https://e.gitee.com/example/projects/1/baseline/4/issues"},
+		{"test case", b.TestCase(1, "CP6N5"), "https://e.gitee.com/example/projects/1/tests/test_cases?test_case=CP6N5"},
+		{"test plan", b.TestPlan(1, 5), "https://e.gitee.com/example/projects/1/tests/test_plans/5"},
+		{"test report", b.TestReport(1, 6), "https://e.gitee.com/example/projects/1/tests/test_reports/6"},
+		{"milestone enterprise", b.MilestoneEnterprise(9), "https://e.gitee.com/example/milestones/9"},
+		{"milestone program", b.MilestoneProgram(1, 9), "https://e.gitee.com/example/projects/1/milestones/9"},
+		{"milestone repo", b.MilestoneRepo("example/gitee", 9), "https://e.gitee.com/example/repos/example/gitee/milestones/9"},
+		{"document enterprise", b.Document(0, 4168359, 8512977), "https://e.gitee.com/example/docs/4168359/file/8512977"},
+		{"document program", b.Document(776601, 1, 2), "https://e.gitee.com/example/projects/776601/docs/1/file/2"},
+		{"group", b.Group("sub/team"), "https://e.gitee.com/example/members/team/sub/team"},
+		{"kanban enterprise", b.Kanban(0), "https://e.gitee.com/example/issues/kanban"},
+		{"kanban program", b.Kanban(1), "https://e.gitee.com/example/projects/1/issues/kanban"},
+		{"release", b.Release("example/gitee", "v1.0.0"), "https://e.gitee.com/example/repos/example/gitee/releases/v1.0.0"},
+		{"commit", b.Commit("example/gitee", "abc123"), "https://e.gitee.com/example/repos/example/gitee/commit/abc123"},
+		{"wiki", b.Wiki("example/gitee"), "https://e.gitee.com/example/repos/example/gitee/wiki"},
 	}
 
 	for _, tc := range tests {
@@ -54,8 +54,8 @@ func TestBuilderURLs(t *testing.T) {
 
 func TestSubGroupSuffix(t *testing.T) {
 	tests := map[string]string{
-		"oschina/gitee":     "",
-		"oschina/sub/gitee": "/-",
+		"example/gitee":     "",
+		"example/sub/gitee": "/-",
 		"a/b/c/d":           "/-",
 		"":                  "",
 	}
@@ -72,14 +72,14 @@ func TestSplitRepoWebPath(t *testing.T) {
 		wantRepo string
 		wantRest string
 	}{
-		{"/oschina/gitee/blob/master/README.md", "oschina/gitee", "blob/master/README.md"},
-		{"/oschina/sub/gitee/tree/master/docs", "oschina/sub/gitee", "tree/master/docs"},
-		{"/oschina/gitee", "oschina/gitee", ""},
-		{"/oschina/gitee/pulls/24300", "oschina/gitee", "pulls/24300"},
-		{"/gitee/blob/master/README.md", "oschina/gitee", "blob/master/README.md"},
+		{"/example/gitee/blob/master/README.md", "example/gitee", "blob/master/README.md"},
+		{"/example/sub/gitee/tree/master/docs", "example/sub/gitee", "tree/master/docs"},
+		{"/example/gitee", "example/gitee", ""},
+		{"/example/gitee/pulls/24300", "example/gitee", "pulls/24300"},
+		{"/gitee/blob/master/README.md", "example/gitee", "blob/master/README.md"},
 	}
 	for _, tc := range tests {
-		repo, rest := SplitRepoWebPath("oschina", tc.relPath)
+		repo, rest := SplitRepoWebPath("example", tc.relPath)
 		if repo != tc.wantRepo || rest != tc.wantRest {
 			t.Fatalf("SplitRepoWebPath(%q) = (%q, %q), want (%q, %q)", tc.relPath, repo, rest, tc.wantRepo, tc.wantRest)
 		}
@@ -95,12 +95,12 @@ func TestConvertCommunityURL(t *testing.T) {
 		want   string
 		wantOK bool
 	}{
-		{"pull", "https://gitee.com/oschina/gitee/pulls/24300", "https://e.gitee.com/oschina/repos/oschina/gitee/pulls/24300", true},
-		{"issue", "https://gitee.com/oschina/gitee/issues/I5DFIB", "https://e.gitee.com/oschina/issues/list?issue=I5DFIB", true},
-		{"blob", "https://gitee.com/oschina/gitee/blob/master/README.md", "https://e.gitee.com/oschina/repos/oschina/gitee/blob/master/README.md", true},
-		{"repo", "https://gitee.com/oschina/gitee", "https://e.gitee.com/oschina/repos/oschina/gitee", true},
+		{"pull", "https://gitee.com/example/gitee/pulls/24300", "https://e.gitee.com/example/repos/example/gitee/pulls/24300", true},
+		{"issue", "https://gitee.com/example/gitee/issues/I5DFIB", "https://e.gitee.com/example/issues/list?issue=I5DFIB", true},
+		{"blob", "https://gitee.com/example/gitee/blob/master/README.md", "https://e.gitee.com/example/repos/example/gitee/blob/master/README.md", true},
+		{"repo", "https://gitee.com/example/gitee", "https://e.gitee.com/example/repos/example/gitee", true},
 		{"other enterprise", "https://gitee.com/other/gitee/pulls/1", "", false},
-		{"other host", "https://example.com/oschina/gitee/pulls/1", "", false},
+		{"other host", "https://example.com/example/gitee/pulls/1", "", false},
 		{"empty", "", "", false},
 	}
 

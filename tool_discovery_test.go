@@ -85,8 +85,8 @@ func TestDiscoveryToolsRegisteredAndSearchable(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListTools() error = %v", err)
 	}
-	if len(toolsResult.Tools) != 43 {
-		t.Fatalf("tool count = %d, want 40 existing + 3 discovery tools", len(toolsResult.Tools))
+	if len(toolsResult.Tools) != 44 {
+		t.Fatalf("tool count = %d, want 41 existing + 3 discovery tools", len(toolsResult.Tools))
 	}
 
 	names := make(map[string]bool)
@@ -278,8 +278,8 @@ func TestWorkflowToolsAreHiddenButDiscoverable(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListTools() error = %v", err)
 	}
-	if len(toolsResult.Tools) != 43 {
-		t.Fatalf("tool count = %d, want 43 (40 visible + 3 discovery; workflow tools must stay hidden)", len(toolsResult.Tools))
+	if len(toolsResult.Tools) != 44 {
+		t.Fatalf("tool count = %d, want 44 (41 visible + 3 discovery; workflow tools must stay hidden)", len(toolsResult.Tools))
 	}
 	listed := make(map[string]bool, len(toolsResult.Tools))
 	for _, tool := range toolsResult.Tools {

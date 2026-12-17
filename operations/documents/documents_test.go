@@ -298,7 +298,7 @@ func TestUpdateDocumentPageRejectsStaleVersion(t *testing.T) {
 			putCount.Add(1)
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = io.WriteString(w, `{"id":11,"name":"Setup","file_type":1,"version":"current"}`)
+		_, _ = io.WriteString(w, `{"id":11,"name":"Setup","file_type":1,"version":"current","content_type":"markdown"}`)
 	}))
 	defer server.Close()
 
@@ -321,6 +321,57 @@ func TestUpdateDocumentPageRejectsStaleVersion(t *testing.T) {
 	}
 }
 
+func TestUpdateDocumentPageSendsMarkdownForJSONContentType(t *testing.T) {
+	var getCount, putCount atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch req.Method {
+		case http.MethodGet:
+			getCount.Add(1)
+			_, _ = io.WriteString(w, `{"id":11,"name":"Setup","file_type":1,"version":"current","content_type":"json"}`)
+		case http.MethodPut:
+			putCount.Add(1)
+			var payload map[string]interface{}
+			if err := json.NewDecoder(req.Body).Decode(&payload); err != nil {
+				t.Fatal(err)
+			}
+			if got := payload["content"]; got != "# Markdown content" {
+				t.Errorf("content = %#v, want Markdown source", got)
+			}
+			if got := payload["message"]; got != "Update setup" {
+				t.Errorf("message = %#v, want Update setup", got)
+			}
+			_, _ = io.WriteString(w, `{"id":11,"name":"Setup","file_type":1,"version":"updated","content_type":"json","content":"# Markdown content"}`)
+		default:
+			t.Fatalf("method = %s, want GET or PUT", req.Method)
+		}
+	}))
+	defer server.Close()
+
+	result, err := UpdateDocumentPageHandleFunc(context.Background(), toolRequest(map[string]interface{}{
+		"enterprise_id":    7,
+		"document_id":      42,
+		"page_id":          11,
+		"content":          "# Markdown content",
+		"expected_version": "current",
+		"commit_message":   "Update setup",
+	}), documentTestOptions(server)...)
+	if err != nil {
+		t.Fatalf("UpdateDocumentPageHandleFunc() error = %v", err)
+	}
+	if got := getCount.Load(); got != 1 {
+		t.Fatalf("GET count = %d, want 1", got)
+	}
+	if got := putCount.Load(); got != 1 {
+		t.Fatalf("PUT count = %d, want 1", got)
+	}
+	response := types.DocumentPageResponse{}
+	toolResultJSON(t, result, &response)
+	if response.Page.Version != "updated" {
+		t.Fatalf("response page = %#v, want updated version", response.Page)
+	}
+}
+
 func TestUpdateDocumentPageMapsPayload(t *testing.T) {
 	var requestCount atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
@@ -328,7 +379,7 @@ func TestUpdateDocumentPageMapsPayload(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		switch req.Method {
 		case http.MethodGet:
-			_, _ = io.WriteString(w, `{"id":11,"name":"Setup","file_type":1,"version":"current"}`)
+			_, _ = io.WriteString(w, `{"id":11,"name":"Setup","file_type":1,"version":"current","content_type":"markdown"}`)
 		case http.MethodPut:
 			var payload map[string]interface{}
 			if err := json.NewDecoder(req.Body).Decode(&payload); err != nil {

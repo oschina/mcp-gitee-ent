@@ -13,7 +13,7 @@ import (
 
 var CreateDocumentTool = mcp.NewTool(
 	CreateDocument,
-	mcp.WithDescription("Create a new knowledge-base document in a Gitee enterprise. Returns the created document_id, which you can pass to the other document tools. This creates an empty document; add content with upload_enterprise_document_files or update_enterprise_document_page. Creation may initialize the document repository asynchronously."),
+	mcp.WithDescription("Create a new knowledge-base document in a Gitee enterprise. Returns the created document_id, which you can pass to the other document tools. This creates an empty document; add content with upload_enterprise_document_files or update_enterprise_document_page. The document's editor_type is chosen by Gitee (current user's default knowledge-base editor); update_enterprise_document_page always accepts Markdown content for both markdown and json documents. Creation may initialize the document repository asynchronously."),
 	mcp.WithReadOnlyHintAnnotation(false),
 	mcp.WithDestructiveHintAnnotation(false),
 	mcp.WithIdempotentHintAnnotation(false),

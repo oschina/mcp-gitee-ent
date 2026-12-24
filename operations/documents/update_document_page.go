@@ -13,7 +13,7 @@ import (
 
 var UpdateDocumentPageTool = mcp.NewTool(
 	UpdateDocumentPage,
-	mcp.WithDescription("Replace the complete content of one page in an enterprise knowledge-base document. Read the page first and pass its current version; the tool re-reads the page and rejects content that is already stale before submission. The content parameter is a full replacement, not a patch."),
+	mcp.WithDescription("Replace the complete content of one page in an enterprise knowledge-base document with Markdown. Always pass Markdown source in content, regardless of the page's content_type (markdown or json): Gitee's editor/Tide renders Markdown content for json pages as well. Do not pass rendered HTML or editor JSON. Read the page first and pass its current version; the tool re-reads the page and rejects content that is already stale before submission. The content parameter is a full replacement, not a patch."),
 	mcp.WithReadOnlyHintAnnotation(false),
 	mcp.WithDestructiveHintAnnotation(true),
 	mcp.WithIdempotentHintAnnotation(false),
@@ -21,7 +21,7 @@ var UpdateDocumentPageTool = mcp.NewTool(
 	mcp.WithNumber("enterprise_id", mcp.Description("Enterprise ID returned by list_enterprises."), mcp.Required(), mcp.Min(1)),
 	mcp.WithNumber("document_id", mcp.Description("Document ID returned by list_enterprise_documents."), mcp.Required(), mcp.Min(1)),
 	mcp.WithNumber("page_id", mcp.Description("Page ID returned by list_enterprise_document_pages."), mcp.Required(), mcp.Min(1)),
-	mcp.WithString("content", mcp.Description("Complete replacement page content in the content_type returned by get_enterprise_document_page. This is not a patch; an empty string clears the page."), mcp.Required()),
+	mcp.WithString("content", mcp.Description("Complete replacement page content in Markdown, regardless of the page's content_type (markdown or json). This is not a patch; an empty string clears the page."), mcp.Required()),
 	mcp.WithString("expected_version", mcp.Description("Current page version returned by get_enterprise_document_page, used for a preflight stale-content check."), mcp.Required(), mcp.MinLength(1)),
 	mcp.WithString("page_name", mcp.Description("New page name without a parent path. Omit to keep the current name.")),
 	mcp.WithString("commit_message", mcp.Description("Short description of the change recorded in document history."), mcp.Required(), mcp.MinLength(1)),

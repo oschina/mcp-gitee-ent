@@ -148,7 +148,7 @@ func GetDocumentNodeHandleFunc(ctx context.Context, request mcp.CallToolRequest,
 		return result, err
 	}
 	renameLinkedIssues(payload)
-	return utils.EnrichJSONResult(path, payload)
+	return utils.EnrichJSONResult(path, payload, opts...)
 }
 
 // renameLinkedIssues repairs the upstream doc node detail payload, whose

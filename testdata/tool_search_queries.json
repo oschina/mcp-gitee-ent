@@ -913,5 +913,131 @@
       "get_enterprise_attachment_url"
     ],
     "kind": "business"
+  },
+  {
+    "query": "get_issue_type_workflow",
+    "expected": [
+      "get_issue_type_workflow"
+    ],
+    "kind": "exact"
+  },
+  {
+    "query": "list_issue_states",
+    "expected": [
+      "list_issue_states"
+    ],
+    "kind": "exact"
+  },
+  {
+    "query": "get_workflow_permission_context",
+    "expected": [
+      "get_workflow_permission_context"
+    ],
+    "kind": "exact"
+  },
+  {
+    "query": "update_issue_type_workflow",
+    "expected": [
+      "update_issue_type_workflow"
+    ],
+    "kind": "exact"
+  },
+  {
+    "query": "manage_issue_type",
+    "expected": [
+      "manage_issue_type"
+    ],
+    "kind": "exact"
+  },
+  {
+    "query": "manage_issue_state",
+    "expected": [
+      "manage_issue_state"
+    ],
+    "kind": "exact"
+  },
+  {
+    "query": "工作项类型工作流",
+    "expected": [
+      "get_issue_type_workflow"
+    ],
+    "kind": "business"
+  },
+  {
+    "query": "所有工作流",
+    "expected": [
+      "get_issue_type_workflow"
+    ],
+    "kind": "business"
+  },
+  {
+    "query": "工作流流入流出",
+    "expected": [
+      "get_issue_type_workflow"
+    ],
+    "kind": "business"
+  },
+  {
+    "query": "配置工作流",
+    "expected": [
+      "update_issue_type_workflow"
+    ],
+    "kind": "business"
+  },
+  {
+    "query": "创建工作流",
+    "expected": [
+      "update_issue_type_workflow"
+    ],
+    "kind": "business"
+  },
+  {
+    "query": "我的权限",
+    "expected": [
+      "get_workflow_permission_context"
+    ],
+    "kind": "business"
+  },
+  {
+    "query": "企业角色列表",
+    "expected": [
+      "get_workflow_permission_context"
+    ],
+    "kind": "business"
+  },
+  {
+    "query": "状态池",
+    "expected": [
+      "list_issue_states"
+    ],
+    "kind": "business"
+  },
+  {
+    "query": "创建工作项类型",
+    "expected": [
+      "manage_issue_type"
+    ],
+    "kind": "business"
+  },
+  {
+    "query": "创建工作项状态",
+    "expected": [
+      "manage_issue_state"
+    ],
+    "kind": "business"
+  },
+  {
+    "query": "我能改到什么状态",
+    "expected": [
+      "list_issue_next_states"
+    ],
+    "kind": "business"
+  },
+  {
+    "query": "流转授权",
+    "expected": [
+      "update_issue_type_workflow"
+    ],
+    "kind": "business"
   }
 ]

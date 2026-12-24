@@ -10,7 +10,7 @@ import (
 
 var GetDocumentPageTool = mcp.NewTool(
 	GetDocumentPage,
-	mcp.WithDescription("Get the complete content and metadata of one page in an enterprise knowledge-base document. Use list_enterprise_document_pages first if the page_id is unknown."),
+	mcp.WithDescription("Get the complete content and metadata of one page in an enterprise knowledge-base document. content is the page's stored source; update_enterprise_document_page always expects Markdown source regardless of content_type (including json pages rendered by Tide), so do not pass editor JSON or content_html back as content. content_html, when requested with include_rendered_html=true, is rendered HTML for display only and must not be submitted as content. Use list_enterprise_document_pages first if the page_id is unknown."),
 	mcp.WithReadOnlyHintAnnotation(true),
 	mcp.WithDestructiveHintAnnotation(false),
 	mcp.WithIdempotentHintAnnotation(true),

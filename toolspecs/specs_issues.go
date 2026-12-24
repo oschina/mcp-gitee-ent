@@ -14,10 +14,10 @@ import (
 
 func issueSpecs() []catalog.Spec {
 	return []catalog.Spec{
-		visibleSpec(issues.ListIssuesTool, issues.ListIssuesHandleFunc, "issues", catalog.RiskRead),
-		visibleSpec(issues.CreateIssueTool, issues.CreateIssueHandleFunc, "issues", catalog.RiskWrite),
-		visibleSpec(issues.GetIssueDetailTool, issues.GetIssueDetailHandleFunc, "issues", catalog.RiskRead),
-		visibleSpec(issues.UpdateIssueTool, issues.UpdateIssueHandleFunc, "issues", catalog.RiskWrite),
+		visibleSpecWithAliases(issues.ListIssuesTool, issues.ListIssuesHandleFunc, "issues", catalog.RiskRead, "自定义字段值", "issue_extra", "custom field values"),
+		visibleSpecWithAliases(issues.CreateIssueTool, issues.CreateIssueHandleFunc, "issues", catalog.RiskWrite, "自定义字段值", "设置自定义字段", "extra_fields", "custom fields"),
+		visibleSpecWithAliases(issues.GetIssueDetailTool, issues.GetIssueDetailHandleFunc, "issues", catalog.RiskRead, "自定义字段值", "issue_extra", "custom field values"),
+		visibleSpecWithAliases(issues.UpdateIssueTool, issues.UpdateIssueHandleFunc, "issues", catalog.RiskWrite, "自定义字段值", "设置自定义字段", "extra_fields", "custom fields"),
 		visibleSpec(issues.CommentIssueTool, issues.CommentIssueHandleFunc, "issues", catalog.RiskWrite),
 		visibleSpec(issues.ListIssueCommentsTool, issues.ListIssueCommentsHandleFunc, "issues", catalog.RiskRead),
 		visibleSpec(labels.ListEnterpriseLabelsTool, labels.ListEnterpriseLabelsHandleFunc, "labels", catalog.RiskRead),
@@ -110,11 +110,11 @@ func issueSpecs() []catalog.Spec {
 		{
 			Tool:             issue_links.ListIssueNextStatesTool,
 			Handler:          issue_links.ListIssueNextStatesHandleFunc,
-			Domain:           "issue_links",
+			Domain:           "workflows",
 			Tags:             []string{"issues", "workflow"},
-			Aliases:          []string{"下一状态", "状态流转", "next states", "available transitions"},
-			Summary:          "List states to which this issue can currently transition.",
-			ExampleArguments: map[string]any{"enterprise_id": 123, "issue_id": "I123"},
+			Aliases:          []string{"工作流", "下一状态", "状态流转", "可流转状态", "我能改到什么状态", "我能流转到哪", "权限感知", "next states", "available transitions", "available states for issue"},
+			Summary:          "List states this issue can currently transition to: permission-aware available/blocked states with reasons (default), or raw API payload with mode=raw.",
+			ExampleArguments: map[string]any{"enterprise_id": 123, "issue_id": "I123", "mode": "available"},
 			Risk:             catalog.RiskRead,
 			ReadOnly:         true,
 			Invokable:        true,

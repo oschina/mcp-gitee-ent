@@ -55,6 +55,7 @@ var SearchDomains = []string{
 	"enterprises",
 	"user",
 	"week_reports",
+	"workflows",
 }
 
 // Hit is one search result. Only names are returned so that callers cannot

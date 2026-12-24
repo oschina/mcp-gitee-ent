@@ -44,6 +44,13 @@ func visibleSpec(tool mcp.Tool, handler utils.OptionHandlerFunc, domain string, 
 	}
 }
 
+// visibleSpecWithAliases registers a visible tool with extra search aliases.
+func visibleSpecWithAliases(tool mcp.Tool, handler utils.OptionHandlerFunc, domain string, risk catalog.Risk, aliases ...string) catalog.Spec {
+	spec := visibleSpec(tool, handler, domain, risk)
+	spec.Aliases = append(spec.Aliases, aliases...)
+	return spec
+}
+
 // hiddenSpec registers a tool that is discoverable only via search_tools/invoke_tool.
 func hiddenSpec(tool mcp.Tool, handler utils.OptionHandlerFunc, domain string, risk catalog.Risk, aliases []string, summary string, example map[string]any) catalog.Spec {
 	return catalog.Spec{
@@ -66,6 +73,7 @@ func All() []catalog.Spec {
 	specs = append(specs, docSpecs()...)
 	specs = append(specs, orgSpecs()...)
 	specs = append(specs, testingSpecs()...)
+	specs = append(specs, workflowSpecs()...)
 	return specs
 }
 

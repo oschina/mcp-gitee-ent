@@ -15,7 +15,7 @@ const (
 )
 
 var ListIssuesTool = mcp.NewTool(ListIssues,
-	mcp.WithDescription("List issues in an enterprise"),
+	mcp.WithDescription("List issues in an enterprise, including issue_extra custom field values when present. Entries use issue_field/value and list responses also include value_text labels (map IDs/types/options with get_issue_type_custom_fields)."),
 	mcp.WithNumber(
 		"enterprise_id",
 		mcp.Description("Enterprise ID"),
@@ -81,7 +81,7 @@ var ListIssuesTool = mcp.NewTool(ListIssues,
 	),
 	mcp.WithString(
 		"issue_type_id",
-		mcp.Description("Task type"),
+		mcp.Description("Task type ID as a string (e.g. \"679371\"). Use search for title text."),
 	),
 	mcp.WithString(
 		"label_ids",

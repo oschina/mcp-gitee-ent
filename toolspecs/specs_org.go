@@ -16,6 +16,7 @@ import (
 func orgSpecs() []catalog.Spec {
 	return []catalog.Spec{
 		visibleSpec(enterprises.ListEnterprisesTool, enterprises.ListEnterprisesHandleFunc, "enterprises", catalog.RiskRead),
+		visibleSpec(enterprises.GetEnterpriseDetailTool, enterprises.GetEnterpriseDetailHandleFunc, "enterprises", catalog.RiskRead),
 		visibleSpec(user.GetUserInfoTool, user.GetUserInfoHandleFunc, "user", catalog.RiskRead),
 		visibleSpec(programs.ListProgramsTool, programs.ListProgramsHandleFunc, "programs", catalog.RiskRead),
 		visibleSpec(scrum_sprints.CreateScrumSprintTool, scrum_sprints.CreateScrumSprintHandleFunc, "scrum_sprints", catalog.RiskWrite),

@@ -12,7 +12,7 @@ import (
 
 var CreateDocumentNodeTool = mcp.NewTool(
 	CreateDocumentNode,
-	mcp.WithDescription("Create a page or folder inside an existing enterprise knowledge-base document. Set type to \"page\" or \"folder\". Omit parent_id to create it at the document root. A new page starts empty; read it with get_enterprise_document_page to obtain its version, then add content with update_enterprise_document_page."),
+	mcp.WithDescription("Create a page or folder inside an existing enterprise knowledge-base document. Set type to \"page\" or \"folder\". Pages inherit the document's editor_type, but update_enterprise_document_page accepts Markdown content for both markdown and json pages. Omit parent_id to create it at the document root. A new page starts empty; read it with get_enterprise_document_page to obtain its version and content_type, then add content with update_enterprise_document_page."),
 	mcp.WithReadOnlyHintAnnotation(false),
 	mcp.WithDestructiveHintAnnotation(false),
 	mcp.WithIdempotentHintAnnotation(false),

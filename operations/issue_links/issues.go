@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"gitee.com/oschina/mcp-gitee-ent/operations/workflows"
 	"gitee.com/oschina/mcp-gitee-ent/utils"
 
 	"github.com/mark3labs/mcp-go/mcp"
@@ -20,7 +21,7 @@ var GetIssueOverviewTool = mcp.NewTool(GetIssueOverview,
 	mcp.WithDescription("Get an issue overview for planning and navigation. "+
 		"Use get_enterprise_issue_detail for full issue fields; do not use this for development links."),
 	mcp.WithNumber("enterprise_id", mcp.Description("Enterprise ID"), mcp.Required()),
-	mcp.WithString("issue_id", mcp.Description("Issue ID or issue ident."), mcp.Required()),
+	mcp.WithString("issue_id", mcp.Description("Issue ID or issue ident (for example 123456 or I123)."), mcp.Required()),
 	mcp.WithReadOnlyHintAnnotation(true),
 )
 
@@ -179,9 +180,19 @@ var ListIssueOperationLogsTool = mcp.NewTool(ListIssueOperationLogs,
 )
 
 var ListIssueNextStatesTool = mcp.NewTool(ListIssueNextStates,
-	mcp.WithDescription("List states to which this issue can currently transition. Use before changing its state; not for all states configured for an issue type."),
+	mcp.WithDescription("List states to which this issue can currently transition, with permission-aware results. "+
+		"In the default mode=available it computes available and blocked states for the current token user: it reads the issue's current state, "+
+		"the task type workflow, transition authorization (workflow/auths), the caller's admin/project roles, and whether the workflow_auth module is enabled. "+
+		"Response fields: issue (id, ident, title, issue_type, current_state, program_id), mode, available[], blocked[], warnings[]. "+
+		"The response mode is one of enforced, module_disabled, admin_bypass, project_owner_bypass (available mode), raw_fallback, or the raw payload. "+
+		"Each available/blocked entry has state_id, title, category, reason, requires_auth; blocked entries may include required_auths. "+
+		"Reasons: module_disabled, admin_bypass, project_owner_bypass, state_to_any, edge_no_auth, auth_matched, no_transition, no_permission, auth_lookup_failed. "+
+		"Use mode=raw to get the historical raw GET /issues/{id}/issue_states payload (which does not filter by transition authorization and returns all states for admins). "+
+		"If issue detail is not readable with the current token (403), mode=available falls back to the raw payload and reports mode=raw_fallback with a warning. "+
+		"Use get_issue_type_workflow for all states configured for a type. Read-only."),
 	mcp.WithNumber("enterprise_id", mcp.Description("Enterprise ID"), mcp.Required()),
 	mcp.WithString("issue_id", mcp.Description("Issue ID or issue ident."), mcp.Required()),
+	mcp.WithString("mode", mcp.Description("Requested mode: available (default; response mode may be enforced, module_disabled, admin_bypass, or project_owner_bypass) or raw (legacy raw API payload)."), mcp.Enum("available", "raw")),
 	mcp.WithReadOnlyHintAnnotation(true),
 )
 
@@ -245,18 +256,5 @@ func ListIssueOperationLogsHandleFunc(ctx context.Context, request mcp.CallToolR
 }
 
 func ListIssueNextStatesHandleFunc(ctx context.Context, request mcp.CallToolRequest, opts ...utils.Option) (*mcp.CallToolResult, error) {
-	_, enterpriseID, issueID, err := parseIssueArguments(request)
-	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
-	}
-	query := issueQuery(nil, issueID, nil)
-	opts = append(opts, utils.WithQuery(query))
-
-	client := utils.NewGiteeClient(
-		"GET",
-		fmt.Sprintf("/%d/issues/%s/issue_states", enterpriseID, issueID),
-		opts...,
-	)
-	var data any
-	return client.HandleMCPResultContext(ctx, &data)
+	return workflows.ListIssueNextStatesHandleFunc(ctx, request, opts...)
 }

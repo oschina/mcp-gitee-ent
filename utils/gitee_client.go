@@ -388,7 +388,11 @@ func (g *GiteeClient) HandleMCPResultContext(ctx context.Context, object any) (*
 
 	if _, ok := object.(*types.PullDiff); ok {
 		if len(body) > MaxResponseBytes() {
-			return mcp.NewToolResultError(fmt.Sprintf("Response too large (%d bytes, limit %d). Narrow the diff or reduce per_page.", len(body), MaxResponseBytes())), nil
+			return mcp.NewToolResultError(fmt.Sprintf("Response too large (%d bytes, limit %d). No diff returned.", len(body), MaxResponseBytes())), nil
+		}
+		// A misrouted diff request can return PR metadata with HTTP 200.
+		if json.Valid(body) {
+			return mcp.NewToolResultError("Expected a raw pull request diff, but the API returned JSON."), nil
 		}
 		return mcp.NewToolResultText(string(body)), nil
 	}

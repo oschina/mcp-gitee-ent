@@ -15,7 +15,7 @@ const (
 )
 
 var GetPullDiffTool = mcp.NewTool(GetEntPullDiff,
-	mcp.WithDescription("Get the diff of a pull request"),
+	mcp.WithDescription("Get the raw unified diff of a pull request for code review. Use get_enterprise_pull_detail for PR metadata."),
 	mcp.WithNumber(
 		"enterprise_id",
 		mcp.Description("Enterprise ID"),
@@ -65,10 +65,10 @@ func GetPullDiffHandleFunc(ctx context.Context, request mcp.CallToolRequest, opt
 	}
 	arguments["pr_qt"] = "iid"
 
-	apiUrl := fmt.Sprintf("/%d/projects/%s/pull_requests/%d.diff", enterpriseID, url.QueryEscape(projectID), pullRequestIID)
+	apiUrl := fmt.Sprintf("/%d/projects/%s/pull_requests/%d/diff", enterpriseID, url.PathEscape(projectID), pullRequestIID)
 	opts = append(opts, utils.WithQuery(arguments))
 	giteeClient := utils.NewGiteeClient("GET", apiUrl, opts...)
 
 	data := types.PullDiff{}
-	return giteeClient.HandleMCPResult(&data)
+	return giteeClient.HandleMCPResultContext(ctx, &data)
 }
